@@ -5,18 +5,27 @@ const dotenv = require('dotenv');
 dotenv.config();
 
 /**
- * SSL for Aiven: verify the server certificate against Aiven's project CA (ca.pem from the
- * Aiven console). On Render it's a Secret File, e.g. DB_CA_PATH=/etc/secrets/aiven-ca.pem.
- * With DB_SSL=REQUIRED and no readable CA the server refuses to start instead of connecting unverified.
+ * TLS for the database (TiDB Cloud). With DB_SSL=REQUIRED the server certificate is always verified:
+ * - DB_CA_PATH set: against that CA file (TiDB's CA from the Connect dialog; on Render a Secret File,
+ *   e.g. DB_CA_PATH=/etc/secrets/tidb-ca.pem). An unreadable file stops the server at startup.
+ * - DB_CA_PATH empty: against Node's built-in public CAs, which already trust TiDB Cloud's
+ *   Let's Encrypt certificate.
+ * Any other DB_SSL value connects without TLS (only for a local MySQL).
+ * verifyIdentity: mysql2 only checks that the certificate is for DB_HOST when this is set; without it
+ * any valid certificate for any domain would be accepted.
  */
-function getSslConfig() {
-  if (process.env.DB_SSL !== 'REQUIRED') return false;
+function getSslConfig(env = process.env) {
+  if (env.DB_SSL !== 'REQUIRED') return false;
 
-  const caPath = process.env.DB_CA_PATH;
-  if (!caPath) {
-    throw new Error('DB_SSL=REQUIRED needs DB_CA_PATH (path to the Aiven CA certificate)');
+  const ssl = { rejectUnauthorized: true, verifyIdentity: true, minVersion: 'TLSv1.2' };
+  const caPath = env.DB_CA_PATH;
+  if (!caPath) return ssl;
+
+  try {
+    return { ...ssl, ca: fs.readFileSync(caPath, 'utf8') };
+  } catch (error) {
+    throw new Error(`DB_CA_PATH: can't read the CA certificate at "${caPath}" (${error.code || error.message})`);
   }
-  return { ca: fs.readFileSync(caPath, 'utf8'), rejectUnauthorized: true };
 }
 
 // Create a connection pool to the MySQL database
@@ -53,5 +62,6 @@ const testConnection = async () => {
 
 module.exports = {
   pool: promisePool,
-  testConnection
+  testConnection,
+  getSslConfig
 };

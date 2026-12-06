@@ -22,7 +22,7 @@ BackEnd/
 │   ├── server.js               # Startup checks + listen
 │   ├── app.js                  # createApp(): middleware, routes, error handling
 │   ├── config/
-│   │   ├── db.config.js        # MySQL pool, verified SSL (Aiven CA)
+│   │   ├── db.config.js        # MySQL pool, verified TLS (CA file or public CAs)
 │   │   ├── auth.config.js      # JWT secret/expiration, enforcement switch
 │   │   └── apiKeys.js          # Sync API key check
 │   ├── middleware/
@@ -144,7 +144,7 @@ See `.env.example` for every environment variable.
 
 ## 🚀 Deployment
 
-Deployed as a Node.js web service on Render.com with an Aiven MySQL database. Secrets (database credentials, JWT secret, sync API keys) are environment variables; the Aiven CA certificate is a Render Secret File.
+Deployed as a Node.js web service on Render.com with a TiDB Cloud (MySQL-compatible) database. Secrets (database credentials, JWT secret, sync API keys) are environment variables; TiDB's CA certificate is a Render Secret File. The backend connects with its own database account, limited to reading and writing rows in its database.
 
 ## 🤝 Contributing
 

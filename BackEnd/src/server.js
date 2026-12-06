@@ -10,7 +10,7 @@ const { getJwtSecret, getJwtExpiration, isAuthEnforced } = require("./config/aut
 getJwtSecret();
 getJwtExpiration();
 
-// Throws if DB_SSL=REQUIRED and the CA certificate can't be read
+// Throws if DB_CA_PATH is set but the CA certificate can't be read
 const db = require("./config/db.config");
 const { createApp } = require("./app");
 
