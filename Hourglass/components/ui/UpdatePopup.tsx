@@ -3,9 +3,9 @@ import {
   View,
   Text,
   StyleSheet,
-  Modal,
   TouchableOpacity,
   Animated,
+  BackHandler,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -47,10 +47,7 @@ export default function UpdatePopup() {
 
   const handleDismiss = async () => {
     try {
-      await AsyncStorage.setItem(
-        LAST_SEEN_VERSION_KEY,
-        currentVersion.version,
-      );
+      await AsyncStorage.setItem(LAST_SEEN_VERSION_KEY, currentVersion.version);
     } catch (error) {
       console.error("Error saving seen version:", error);
     }
@@ -61,8 +58,23 @@ export default function UpdatePopup() {
     }).start(() => setVisible(false));
   };
 
+  // Android back button closes the popup, like a Modal's onRequestClose would.
+  useEffect(() => {
+    if (!visible) return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      handleDismiss();
+      return true;
+    });
+    return () => sub.remove();
+  }, [visible]);
+
   if (!visible) return null;
 
+  // Not a Modal on purpose: on Android with the new architecture (RN 0.76), a Modal that opens
+  // during app startup gets a 0x0 content area. The card ended up stuck in the top-left corner
+  // and, once sized by hand, still couldn't be tapped (Android only delivers taps inside the
+  // parent's area). Instead this is a full-size layer over the app root in app/_layout.tsx,
+  // rendered after the app so it sits on top.
   const styles = StyleSheet.create({
     overlay: {
       ...StyleSheet.absoluteFillObject,
@@ -70,12 +82,14 @@ export default function UpdatePopup() {
       justifyContent: "center",
       alignItems: "center",
       zIndex: 9999,
+      elevation: 9999,
     },
     container: {
       backgroundColor: colors.background,
       borderRadius: 20,
       padding: 24,
       width: "85%",
+      maxWidth: 420,
       alignItems: "center",
       borderWidth: 1,
       borderColor: colors.primary + "40",
@@ -126,21 +140,19 @@ export default function UpdatePopup() {
   });
 
   return (
-    <Modal transparent visible={visible} animationType="none">
-      <Animated.View style={[styles.overlay, { opacity: fadeAnim }]}>
-        <View style={styles.container}>
-          <View style={styles.iconContainer}>
-            <Ionicons name="sparkles" size={28} color={colors.primary} />
-          </View>
-          <Text style={styles.title}>{currentVersion.title}</Text>
-          <Text style={styles.versionText}>{getVersionLabel()}</Text>
-          <Text style={styles.summary}>{currentVersion.summary}</Text>
-          <TouchableOpacity style={styles.button} onPress={handleDismiss}>
-            <Text style={styles.buttonText}>Got it!</Text>
-          </TouchableOpacity>
+    <Animated.View style={[styles.overlay, { opacity: fadeAnim }]}>
+      <View style={styles.container}>
+        <View style={styles.iconContainer}>
+          <Ionicons name="sparkles" size={28} color={colors.primary} />
         </View>
-      </Animated.View>
-    </Modal>
+        <Text style={styles.title}>{currentVersion.title}</Text>
+        <Text style={styles.versionText}>{getVersionLabel()}</Text>
+        <Text style={styles.summary}>{currentVersion.summary}</Text>
+        <TouchableOpacity style={styles.button} onPress={handleDismiss}>
+          <Text style={styles.buttonText}>Got it!</Text>
+        </TouchableOpacity>
+      </View>
+    </Animated.View>
   );
 }
 

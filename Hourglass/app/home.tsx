@@ -12,6 +12,7 @@ import { useTheme } from "@/context/ThemeContext";
 import { useEvents } from "@/context/EventsContext";
 import { useUser } from "@/context/UserContext";
 import { useNavigation } from "@react-navigation/native";
+import { getCurrentVersion, getVersionLabel } from "@/data/changelog";
 
 const { width } = Dimensions.get("window");
 
@@ -330,11 +331,10 @@ export default function HomeScreen() {
             <View style={styles.versionBadge}>
               <Text style={styles.versionBadgeText}>NEW</Text>
             </View>
-            <Text style={styles.versionTitle}>Version 2.0.0 Available!</Text>
+            <Text style={styles.versionTitle}>{getVersionLabel()}</Text>
           </View>
           <Text style={styles.versionDescription}>
-            Check out the latest features including enhanced notifications, new
-            game support, and performance improvements.
+            {getCurrentVersion().summary}
           </Text>
         </View>
 

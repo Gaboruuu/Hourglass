@@ -247,10 +247,11 @@ function AppContent() {
   return (
     <View style={styles.rootContainer}>
       <StatusBar backgroundColor={colors.background} />
-      <UpdatePopup />
       <View style={styles.container}>
         <RootStack />
       </View>
+      {/* After the app so it draws on top of every screen */}
+      <UpdatePopup />
     </View>
   );
 }
