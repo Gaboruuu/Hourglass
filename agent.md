@@ -55,6 +55,8 @@ Where `category` is one of:
 - [improvement] Events load faster and use much less data
 - [fix] When the server has a problem, the app keeps the events it already loaded and tries again the next time you open it
 - [improvement] The app is much smaller to download and install
+- [fix] Recurring events such as Spiral Abyss, Imaginarium Theater and Shiyu Defense show the correct reset date
+- [fix] Events no longer end one day early on phones in the Americas
 
 ---
 

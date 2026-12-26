@@ -137,8 +137,7 @@ class EventsDataManager {
 
       if (this.regionContext && this.regionContext.getResetTimeForDate) {
         // Use region-aware reset time (4 AM in user's region)
-        const eventDate = new Date(event.expiry_date);
-        expiryDate = this.regionContext.getResetTimeForDate(eventDate);
+        expiryDate = this.regionContext.getResetTimeForDate(event.expiry_date);
       } else {
         // Fallback: parse as local date at 4 AM
         const [year, month, day] = event.expiry_date.split("-").map(Number);
@@ -153,30 +152,6 @@ class EventsDataManager {
     });
 
     return { active, expired };
-  }
-
-  /**
-   * Filter out expired events based on expiry_date (keep for backward compatibility)
-   * Events expire at 4 AM in the user's region (server reset time)
-   * @deprecated Use separateEventsByExpiry instead
-   */
-  private filterExpiredEvents(events: ApiEvent[]): ApiEvent[] {
-    const now = new Date();
-    return events.filter((event) => {
-      let expiryDate: Date;
-
-      if (this.regionContext && this.regionContext.getResetTimeForDate) {
-        // Use region-aware reset time (4 AM in user's region)
-        const eventDate = new Date(event.expiry_date);
-        expiryDate = this.regionContext.getResetTimeForDate(eventDate);
-      } else {
-        // Fallback: parse as local date at 4 AM
-        const [year, month, day] = event.expiry_date.split("-").map(Number);
-        expiryDate = new Date(year, month - 1, day, 4, 0, 0, 0);
-      }
-
-      return expiryDate.getTime() > now.getTime();
-    });
   }
 
   /**

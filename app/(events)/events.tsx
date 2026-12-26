@@ -35,11 +35,9 @@ export default function EventsScreen() {
 
     const eventsWithRemaining = apiEvents.map((event) => {
       const startDate = event.start_date
-        ? regionContext.getResetTimeForDate(new Date(event.start_date))
+        ? regionContext.getResetTimeForDate(event.start_date)
         : null;
-      const originalEventDate = new Date(event.expiry_date);
-      const eventResetDate =
-        regionContext.getResetTimeForDate(originalEventDate);
+      const eventResetDate = regionContext.getResetTimeForDate(event.expiry_date);
 
       const timeDiff = eventResetDate.getTime() - now.getTime();
       const daysDiff = Math.ceil(timeDiff / (1000 * 3600 * 24));
