@@ -8,6 +8,7 @@ import {
   AnyEvent,
 } from "./EventInteface";
 import { logger } from "@/utils/logger";
+import { apiFetch, WAKE_UP_TIMEOUT_MS } from "./api";
 
 export class FilterManager {
   private static readonly GAMES_PREFS_KEY = "user_games_preferences";
@@ -256,13 +257,11 @@ export class FilterManager {
   static async getAvailableGames(events: AnyEvent[]): Promise<string[]> {
     try {
       // Get games from API
-      const response = await fetch(
-        "https://hourglass-h6zo.onrender.com/api/games",
-      );
-      const apiGames = await response.json();
-      const gameNames = apiGames.map(
-        (game: { game_name: string }) => game.game_name,
-      );
+      const apiGames = await apiFetch<{ game_name: string }[]>("/games", {
+        auth: false,
+        timeoutMs: WAKE_UP_TIMEOUT_MS,
+      });
+      const gameNames = apiGames.map((game) => game.game_name);
 
       // Also include games from permanent events if any are passed
       const permanentGames = [

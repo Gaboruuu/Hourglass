@@ -52,6 +52,8 @@ Where `category` is one of:
 ## Unreleased Changes
 
 <!-- Add entries here as you work. They will be compiled into the next release. -->
+- [improvement] Events load faster and use much less data
+- [fix] When the server has a problem, the app keeps the events it already loaded and tries again the next time you open it
 
 ---
 

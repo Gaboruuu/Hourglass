@@ -2,13 +2,13 @@ import { Platform } from "react-native";
 import * as SecureStore from "expo-secure-store";
 import { logger } from "@/utils/logger";
 
-/** The single place for the backend URL used by login and the admin screens */
-export const API_URL = "https://hourglass-h6zo.onrender.com/api";
+/** The single place for the backend URL. App 1.1.0 and older use hourglass-h6zo.onrender.com, so that must stay on. */
+export const API_URL = "https://api.hourglass.gaborgabriel.com/api";
 
 const SESSION_KEY = "hourglass_token";
 const DEFAULT_TIMEOUT_MS = 15000;
 /**
- * For login and the startup session check: they're often the first request after the backend
+ * For login, the startup session check and loading events or games: they're often the first request after the backend
  * has been idle, and a sleeping Render service can take 30-60s to wake up.
  */
 export const WAKE_UP_TIMEOUT_MS = 60000;

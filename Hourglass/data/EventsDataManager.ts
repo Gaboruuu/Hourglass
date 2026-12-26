@@ -3,6 +3,7 @@ import permanentEventsManager from "./permanentEvents/PermanentEventsManager";
 import { logger } from "@/utils/logger";
 import { NotificationService } from "./NotificationManager";
 import { FilterManager } from "./FilterManager";
+import { apiFetch, WAKE_UP_TIMEOUT_MS } from "./api";
 import { AppState, AppStateStatus } from "react-native";
 
 class EventsDataManager {
@@ -84,12 +85,15 @@ class EventsDataManager {
    */
   async refreshApiEvents() {
     try {
-      this.lastFetchTime = Date.now();
       logger.info("EventsDataManager", "Fetching API events...");
-      const response = await fetch(
-        "https://hourglass-h6zo.onrender.com/api/events",
-      );
-      const data: ApiEvent[] = await response.json();
+      // Throws on an error response or a timeout, so the events already loaded stay
+      const data = await apiFetch<ApiEvent[]>("/events?active=true", {
+        auth: false,
+        timeoutMs: WAKE_UP_TIMEOUT_MS,
+      });
+      if (!Array.isArray(data)) throw new Error("The backend didn't send a list of events");
+      // Only after a success: a failed load is tried again when the app is next opened
+      this.lastFetchTime = Date.now();
       this.rawApiEvents = data;
 
       // Filter out expired events
