@@ -26,6 +26,61 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.1.1",
+    date: "2026-12-26",
+    title: "Right on Time",
+    summary:
+      "Reset dates and reminders are now correct for your region, and the app is much smaller and faster.",
+    type: "patch",
+    changes: [
+      {
+        category: "fix",
+        description:
+          "Recurring events such as Spiral Abyss, Imaginarium Theater and Shiyu Defense show the correct reset date",
+      },
+      {
+        category: "fix",
+        description:
+          "Reminders arrive at the right time for your region, never after an event has ended",
+      },
+      {
+        category: "fix",
+        description:
+          "The app remembers the region you chose",
+      },
+      {
+        category: "fix",
+        description:
+          "Events no longer end one day early on phones in the Americas",
+      },
+      {
+        category: "fix",
+        description:
+          "The Home screen shows events until they really end",
+      },
+      {
+        category: "fix",
+        description:
+          "Events that end and recurring events that reset are updated while the app is open",
+      },
+      {
+        category: "improvement",
+        description:
+          "Events load faster and use much less data",
+      },
+      {
+        category: "improvement",
+        description:
+          "The app is much smaller to download and install",
+      },
+      {
+        category: "fix",
+        description:
+          "When the server has a problem, the app keeps the events it already loaded and tries again the next time you open it",
+      },
+    ],
+  },
+  {
     version: "1.1.0",
     date: "2026-12-06",
     title: "Better Events & Stability",

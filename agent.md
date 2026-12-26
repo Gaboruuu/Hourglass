@@ -52,15 +52,6 @@ Where `category` is one of:
 ## Unreleased Changes
 
 <!-- Add entries here as you work. They will be compiled into the next release. -->
-- [improvement] Events load faster and use much less data
-- [fix] When the server has a problem, the app keeps the events it already loaded and tries again the next time you open it
-- [improvement] The app is much smaller to download and install
-- [fix] Recurring events such as Spiral Abyss, Imaginarium Theater and Shiyu Defense show the correct reset date
-- [fix] Events no longer end one day early on phones in the Americas
-- [fix] The app remembers the region you chose
-- [fix] Reminders arrive at the right time for your region, never after an event has ended
-- [fix] The Home screen shows events until they really end
-- [fix] Events that end and recurring events that reset are updated while the app is open
 
 ---
 
