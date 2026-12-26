@@ -26,7 +26,7 @@ export const EventsProvider: React.FC<EventsProviderProps> = ({ children }) => {
   const [permanentEvents, setPermanentEvents] = useState<ProcessedEvent[]>([]);
   const [games, setGames] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
-  const regionContext = useRegionContext();
+  const { region } = useRegionContext();
 
   const updateStates = () => {
     const allApiEvents = EventsDataManager.getApiEvents();
@@ -57,7 +57,7 @@ export const EventsProvider: React.FC<EventsProviderProps> = ({ children }) => {
       setIsLoading(true);
 
       try {
-        await EventsDataManager.initialize();
+        await EventsDataManager.initialize(region);
         updateStates();
       } catch (error) {
         logger.error(
@@ -90,16 +90,10 @@ export const EventsProvider: React.FC<EventsProviderProps> = ({ children }) => {
     };
   }, []);
 
+  // Does nothing for the region that initialize() already used
   useEffect(() => {
-    if (!isLoading && EventsDataManager.isReady()) {
-      logger.info(
-        "EventsContext",
-        `Region changed to ${regionContext.region}, syncing EventsDataManager with new region`,
-      );
-      // Sync permanent events with new region
-      EventsDataManager.syncWithRegion(regionContext);
-    }
-  }, [regionContext.region, isLoading]);
+    EventsDataManager.setRegion(region);
+  }, [region]);
 
   const refreshApiEvents = async () => {
     logger.info("EventsContext", "Manual refresh of API events triggered");

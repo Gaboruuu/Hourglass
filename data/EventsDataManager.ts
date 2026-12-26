@@ -27,14 +27,17 @@ class EventsDataManager {
 
   /**
    * Initialize the data manager - fetch all data and start refresh interval
+   * @param region The saved region, so the first dates are already right
    */
-  async initialize() {
+  async initialize(region: RegionType) {
     if (this.isInitialized) {
       logger.info("EventsDataManager", "Already initialized, skipping");
       return;
     }
 
     logger.info("EventsDataManager", "Initializing...");
+    this.region = region;
+    permanentEventsManager.setRegion(region);
 
     try {
       await this.loadNotificationPreferences();
@@ -250,49 +253,25 @@ class EventsDataManager {
   }
 
   /**
-   * Sync permanent events with region context and refresh
+   * Change the region: recalculate every date, list and reminder
    */
-  async syncWithRegion(regionContext: { region: RegionType }) {
-    logger.info(
-      "EventsDataManager",
-      `Syncing with region: ${regionContext.region}`,
-    );
+  async setRegion(region: RegionType) {
+    if (region === this.region) return;
+    logger.info("EventsDataManager", `Region changed to ${region}`);
 
-    try {
-      this.region = regionContext.region;
+    this.region = region;
+    permanentEventsManager.setRegion(region);
+    this.permanentEvents = permanentEventsManager.getSortedByExpiration();
 
-      // Sync permanent events manager with new region
-      permanentEventsManager.syncWithRegionContext(regionContext);
+    // From the full download, because an event that ended in one region can still run in another
+    const { active, expired } = this.separateEventsByExpiry(this.rawApiEvents);
+    this.apiEvents = active;
+    this.expiredApiEvents = expired;
+    this.extractGames();
+    this.notifyListeners();
 
-      // Reload permanent events with new region timing
-      this.permanentEvents = permanentEventsManager.getSortedByExpiration();
-
-      // Refilter API events with new region timing
-      const { active, expired } = this.separateEventsByExpiry(this.rawApiEvents);
-      this.apiEvents = active;
-      this.expiredApiEvents = expired;
-
-      logger.info(
-        "EventsDataManager",
-        `Reloaded ${this.permanentEvents.length} permanent events and refiltered ${this.apiEvents.length} API events for region ${regionContext.region}`,
-      );
-
-      // Update games list (might have changed)
-      this.extractGames();
-
-      // Reschedule notifications with new region timing
-      if (this.notificationsEnabled) {
-        await this.scheduleAllNotifications();
-      }
-
-      // Notify listeners
-      this.notifyListeners();
-    } catch (error) {
-      logger.error(
-        "EventsDataManager",
-        `Failed to sync with region ${regionContext.region}`,
-        error,
-      );
+    if (this.notificationsEnabled) {
+      await this.scheduleAllNotifications();
     }
   }
 

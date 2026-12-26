@@ -22,13 +22,6 @@ export class PermanentEventsManager {
   }
 
   /**
-   * Sync with RegionContext settings
-   */
-  public syncWithRegionContext(regionContext: { region: RegionType }): void {
-    this.setRegion(regionContext.region);
-  }
-
-  /**
    * Change the region and recalculate every date
    */
   public setRegion(region: RegionType): void {

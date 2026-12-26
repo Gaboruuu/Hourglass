@@ -1,7 +1,9 @@
-import React from "react";
-import { createContext, useContext, useEffect, useState } from "react";
-
+import React, { createContext, useContext, useEffect, useState } from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { logger } from "@/utils/logger";
 import { eventTime, REGION_CONFIGS, RegionConfig, RegionType } from "@/utils/serverTime";
+
+const REGION_STORAGE_KEY = "app-region";
 
 interface RegionContextType {
   region: RegionType;
@@ -21,7 +23,31 @@ interface RegionProviderProps {
 }
 
 export const RegionProvider: React.FC<RegionProviderProps> = ({ children }) => {
-  const [region, setRegion] = useState<RegionType>("europe");
+  // null until the saved region is read
+  const [region, setRegionState] = useState<RegionType | null>(null);
+
+  useEffect(() => {
+    const loadRegion = async () => {
+      let saved: string | null = null;
+      try {
+        saved = await AsyncStorage.getItem(REGION_STORAGE_KEY);
+      } catch (error) {
+        logger.error("RegionContext", "Failed to load the saved region", error);
+      }
+      setRegionState(saved && Object.keys(REGION_CONFIGS).includes(saved) ? (saved as RegionType) : "europe");
+    };
+    loadRegion();
+  }, []);
+
+  // The splash screen is still up. Waiting here means nothing is ever calculated for the wrong region
+  if (!region) return null;
+
+  const setRegion = (newRegion: RegionType) => {
+    setRegionState(newRegion);
+    AsyncStorage.setItem(REGION_STORAGE_KEY, newRegion).catch((error) =>
+      logger.error("RegionContext", "Failed to save the region", error),
+    );
+  };
 
   const getResetTimeForDate = (date: string): Date => new Date(eventTime(date, region));
 

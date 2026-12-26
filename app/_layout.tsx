@@ -27,7 +27,7 @@ import AddGameScreen from "@/app/(admin)/add-game";
 import AddEventScreen from "@/app/(admin)/add-event";
 import DebugNotificationsScreen from "@/app/(admin)/debug-notifications";
 import { useRouter } from "expo-router";
-import { RegionProvider, useRegionContext } from "@/context/RegionContext";
+import { RegionProvider } from "@/context/RegionContext";
 import * as SplashScreen from "expo-splash-screen";
 import NotificationPreferencesScreen from "./notification";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -147,7 +147,6 @@ function AppContent() {
   const { isLoading: userLoading } = useUser();
   const { addNotification, removeNotification } = useNotificationHistory();
   const [appIsReady, setAppIsReady] = useState(false);
-  const regionContext = useRegionContext();
 
   // Initialize app
   useEffect(() => {
@@ -256,22 +255,6 @@ function AppContent() {
   );
 }
 
-// Component to sync permanentEventsManager with RegionContext
-function RegionSync({ children }: { children: React.ReactNode }) {
-  const regionContext = useRegionContext();
-
-  useEffect(() => {
-    // Import here to avoid circular dependency
-    const permanentEventsManager =
-      require("@/data/permanentEvents/PermanentEventsManager").default;
-
-    // Sync permanent events manager with region context
-    permanentEventsManager.syncWithRegionContext(regionContext);
-  }, [regionContext.region]);
-
-  return <>{children}</>;
-}
-
 export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
@@ -279,13 +262,11 @@ export default function RootLayout() {
         <UserProvider>
           <NotificationHistoryProvider>
             <RegionProvider>
-              <RegionSync>
-                <EventsProvider>
-                  <FilterProvider>
-                    <AppContent />
-                  </FilterProvider>
-                </EventsProvider>
-              </RegionSync>
+              <EventsProvider>
+                <FilterProvider>
+                  <AppContent />
+                </FilterProvider>
+              </EventsProvider>
             </RegionProvider>
           </NotificationHistoryProvider>
         </UserProvider>

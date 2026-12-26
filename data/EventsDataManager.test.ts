@@ -1,14 +1,22 @@
 import EventsDataManager from "./EventsDataManager";
 import { apiFetch } from "@/data/api";
+import { NotificationService } from "@/data/NotificationManager";
 import permanentEventsManager from "@/data/permanentEvents/PermanentEventsManager";
 
 jest.mock("@/data/api", () => ({ apiFetch: jest.fn(), WAKE_UP_TIMEOUT_MS: 60000 }));
 jest.mock("@/data/permanentEvents/PermanentEventsManager", () => ({
   __esModule: true,
-  default: { getSortedByExpiration: jest.fn(() => []), refreshExpiredEvents: jest.fn(() => false), syncWithRegionContext: jest.fn() },
+  default: { getSortedByExpiration: jest.fn(() => []), refreshExpiredEvents: jest.fn(() => false), setRegion: jest.fn() },
 }));
-jest.mock("@/data/NotificationManager", () => ({ NotificationService: {} }));
-jest.mock("@/data/FilterManager", () => ({ FilterManager: {} }));
+jest.mock("@/data/NotificationManager", () => ({
+  NotificationService: { cancelAllEventNotifications: jest.fn(), scheduleNotificationsForEvents: jest.fn() },
+}));
+jest.mock("@/data/FilterManager", () => ({
+  FilterManager: {
+    loadNotificationPreferences: jest.fn(async () => ({ enabled: true })),
+    filterEventsByUserGames: jest.fn(async (events) => events),
+  },
+}));
 jest.mock("@/utils/logger", () => ({
   logger: { info: jest.fn(), success: jest.fn(), error: jest.fn(), warn: jest.fn() },
 }));
@@ -75,4 +83,28 @@ describe("EventsDataManager.updateEndedEvents", () => {
     expect(EventsDataManager.getPermanentEvents()).toEqual([next]);
     expect(listener).toHaveBeenCalledTimes(1);
   });
+});
+
+// Last, because the manager can be initialized only once
+test("the saved region is used from the first filter, and changed only once per change (HG-22)", async () => {
+  jest.useFakeTimers();
+  // This event has ended in Asia, but not in Europe
+  jest.setSystemTime(new Date("2027-01-19T21:00Z"));
+  mockedFetch.mockResolvedValueOnce([{ ...event, expiry_date: "2027-01-20" }]);
+  const setRegion = permanentEventsManager.setRegion as jest.Mock;
+  const schedule = NotificationService.scheduleNotificationsForEvents as jest.Mock;
+
+  await EventsDataManager.initialize("asia");
+  await EventsDataManager.setRegion("asia"); // what EventsContext does on its first render
+  expect(EventsDataManager.getApiEvents()).toEqual([]);
+  expect(setRegion.mock.calls).toEqual([["asia"]]);
+  expect(schedule.mock.calls).toEqual([[[], "asia"]]);
+
+  await EventsDataManager.setRegion("europe");
+  expect(EventsDataManager.getApiEvents()).toHaveLength(1);
+  expect(schedule).toHaveBeenCalledTimes(2);
+  expect(schedule).toHaveBeenLastCalledWith([expect.objectContaining({ expiry_date: "2027-01-20" })], "europe");
+
+  EventsDataManager.stopRefreshInterval();
+  jest.useRealTimers();
 });
