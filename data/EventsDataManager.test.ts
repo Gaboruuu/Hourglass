@@ -1,10 +1,11 @@
 import EventsDataManager from "./EventsDataManager";
 import { apiFetch } from "@/data/api";
+import permanentEventsManager from "@/data/permanentEvents/PermanentEventsManager";
 
 jest.mock("@/data/api", () => ({ apiFetch: jest.fn(), WAKE_UP_TIMEOUT_MS: 60000 }));
 jest.mock("@/data/permanentEvents/PermanentEventsManager", () => ({
   __esModule: true,
-  default: { getSortedByExpiration: () => [], syncWithRegionContext: jest.fn() },
+  default: { getSortedByExpiration: jest.fn(() => []), refreshExpiredEvents: jest.fn(() => false), syncWithRegionContext: jest.fn() },
 }));
 jest.mock("@/data/NotificationManager", () => ({ NotificationService: {} }));
 jest.mock("@/data/FilterManager", () => ({ FilterManager: {} }));
@@ -32,5 +33,46 @@ describe("EventsDataManager.refreshApiEvents", () => {
     fail();
     await EventsDataManager.refreshApiEvents();
     expect(EventsDataManager.getApiEvents()).toEqual([event]);
+  });
+});
+
+describe("EventsDataManager.updateEndedEvents", () => {
+  const manager = permanentEventsManager as jest.Mocked<typeof permanentEventsManager>;
+  const listener = jest.fn();
+  let unsubscribe: () => void;
+
+  beforeEach(async () => {
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date("2027-01-20T02:59Z"));
+    mockedFetch.mockResolvedValueOnce([{ ...event, expiry_date: "2027-01-20" }, { ...event, event_id: 2 }]);
+    await EventsDataManager.refreshApiEvents();
+    listener.mockClear();
+    unsubscribe = EventsDataManager.subscribe(listener);
+  });
+  afterEach(() => {
+    unsubscribe();
+    jest.useRealTimers();
+  });
+
+  test("does nothing before a reset", async () => {
+    await EventsDataManager.updateEndedEvents();
+    expect(EventsDataManager.getApiEvents()).toHaveLength(2);
+    expect(listener).not.toHaveBeenCalled();
+  });
+
+  test("removes an event at its reset, without a new download", async () => {
+    jest.setSystemTime(new Date("2027-01-20T03:00Z"));
+    await EventsDataManager.updateEndedEvents();
+    expect(EventsDataManager.getApiEvents().map((e) => e.event_id)).toEqual([2]);
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  test("shows the next period of a recurring event", async () => {
+    const next = { event_id: "sa_gi", expiry_date: "2027-02-16T03:00:00.000Z" };
+    manager.refreshExpiredEvents.mockReturnValueOnce(true);
+    manager.getSortedByExpiration.mockReturnValueOnce([next as any]);
+    await EventsDataManager.updateEndedEvents();
+    expect(EventsDataManager.getPermanentEvents()).toEqual([next]);
+    expect(listener).toHaveBeenCalledTimes(1);
   });
 });

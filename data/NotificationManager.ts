@@ -9,6 +9,7 @@ import {
 } from "@/data/EventInteface";
 import { FilterManager } from "./FilterManager";
 import { logger } from "@/utils/logger";
+import { eventTime, RegionType } from "@/utils/serverTime";
 import { resolveGameKey, GAME_CANONICAL_NAMES } from "@/utils/gameIcons";
 
 export interface NotificationHistoryEntry {
@@ -214,152 +215,10 @@ export class NotificationService {
     return key ? GAME_CANONICAL_NAMES[key] || "Unknown Game" : "Unknown Game";
   }
 
-  // Schedule a notification for an event (works with both ApiEvent and ProcessedEvent)
-  static async scheduleEventNotification(
-    event: ApiEvent | ProcessedEvent,
-    timeBeforeExpiry: number, // in milliseconds
-    notificationType: NotificationTime,
-  ) {
-    const hasPermission = await this.requestPermissions();
-    if (!hasPermission) return null;
-
-    const shouldSchedule = await FilterManager.shouldScheduleNotification(
-      event,
-      notificationType,
-    );
-
-    if (!shouldSchedule) {
-      return null;
-    }
-
-    // Calculate notification time
-    const expiryDate = new Date(event.expiry_date);
-    const notificationTime = new Date(expiryDate.getTime() - timeBeforeExpiry);
-    const now = new Date();
-
-    // Create identifier based on event ID and notification type
-    const identifier = `event-${event.event_id}-${notificationType}`;
-
-    // Cancel any existing notification with this ID
-    await this.cancelNotification(identifier);
-
-    // Don't schedule if the notification time has already passed
-    if (notificationTime <= now) {
-      logger.warning(
-        "NotificationService",
-        `Skipped scheduling '${event.event_name}' (${notificationType}) - trigger time already passed`,
-      );
-      return null;
-    }
-
-    // Create notification content
-    const timeText =
-      notificationType === "3days"
-        ? "3 days"
-        : notificationType === "1day"
-          ? "1 day"
-          : "2 hours";
-
-    // Schedule the notification with a future date trigger
-    try {
-      // Calculate seconds from now until notification time
-      const secondsFromNow = Math.max(
-        1,
-        Math.round((notificationTime.getTime() - now.getTime()) / 1000),
-      );
-
-      // Set up notification content
-      const notificationContent: Notifications.NotificationContentInput = {
-        title: `${event.event_name} expiring soon`,
-        body: `Event in ${event.game_name} will expire in ${timeText}. Don't miss out!`,
-        data: {
-          eventId: event.event_id,
-          gameId: event.game_id,
-          gameName: event.game_name,
-          eventName: event.event_name,
-          eventType: event.event_type,
-          notificationType: notificationType,
-        },
-        sound: true,
-        priority: Notifications.AndroidNotificationPriority.MAX,
-      };
-
-      // Use proper trigger format - date as timestamp
-      const trigger: Notifications.NotificationTriggerInput = {
-        type: Notifications.SchedulableTriggerInputTypes.DATE,
-        date: notificationTime.getTime(),
-        channelId: "default",
-      };
-
-      // Schedule the notification
-      await Notifications.scheduleNotificationAsync({
-        content: notificationContent,
-        trigger: trigger,
-        identifier: identifier,
-      });
-
-      logger.success(
-        "NotificationService",
-        `Scheduled '${event.event_name}' for ${event.game_name} (${notificationType} before expiry)`,
-      );
-
-      if (this.onNotificationScheduled) {
-        this.onNotificationScheduled({
-          id: identifier,
-          gameName: event.game_name,
-          gameId: event.game_id,
-          eventName: event.event_name,
-          eventType: event.event_type as any,
-          notificationType: notificationType,
-          timestamp: notificationTime.getTime(),
-          title: notificationContent.title || "",
-          body: notificationContent.body || "",
-        });
-      }
-
-      return identifier;
-    } catch (error) {
-      logger.error(
-        "NotificationService",
-        `Failed to schedule '${event.event_name}' notification`,
-        error,
-      );
-      return null;
-    }
-  }
-
-  // Schedule notifications for a single event (works with both ApiEvent and ProcessedEvent)
-  static async scheduleNotificationsForEvent(event: ApiEvent | ProcessedEvent) {
-    // Skip if no expire date
-    if (!event.expiry_date || !event.event_type) {
-      return;
-    }
-
-    const allowedTimes = await FilterManager.getNotificationTimesForEvent(
-      event.game_name,
-      event.event_type as any,
-    );
-
-    if (allowedTimes.length === 0) {
-      return;
-    }
-
-    const timeMapping = {
-      "3days": 3 * 24 * 60 * 60 * 1000,
-      "1day": 24 * 60 * 60 * 1000,
-      "2hours": 2 * 60 * 60 * 1000,
-    };
-
-    for (const time of allowedTimes) {
-      const timeBeforeExpiry = timeMapping[time];
-      await this.scheduleEventNotification(event, timeBeforeExpiry, time);
-    }
-  }
-
   // Schedule notifications for all events (works with both ApiEvent and ProcessedEvent)
   static async scheduleNotificationsForEvents(
     events: (ApiEvent | ProcessedEvent)[],
-    existingIds: string[] = [],
+    region: RegionType,
   ) {
     const hasPermission = await this.requestPermissions();
     if (!hasPermission) return;
@@ -388,7 +247,7 @@ export class NotificationService {
         continue;
       }
 
-      const expiryDate = new Date(event.expiry_date);
+      const expiryTime = eventTime(event.expiry_date, region);
 
       for (const notificationType of ["3days", "1day", "2hours"] as NotificationTime[]) {
         const shouldSchedule = await FilterManager.shouldScheduleNotification(
@@ -399,7 +258,7 @@ export class NotificationService {
         if (!shouldSchedule) continue;
 
         const timeBeforeExpiry = timeMapping[notificationType];
-        const notificationTime = new Date(expiryDate.getTime() - timeBeforeExpiry);
+        const notificationTime = new Date(expiryTime - timeBeforeExpiry);
         const now = new Date();
 
         // Don't schedule if the notification time has already passed

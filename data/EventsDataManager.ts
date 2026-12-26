@@ -5,6 +5,9 @@ import { NotificationService } from "./NotificationManager";
 import { FilterManager } from "./FilterManager";
 import { apiFetch, WAKE_UP_TIMEOUT_MS } from "./api";
 import { AppState, AppStateStatus } from "react-native";
+import { eventTime, RegionType } from "@/utils/serverTime";
+
+const ENDED_EVENTS_CHECK_MS = 60 * 1000;
 
 class EventsDataManager {
   private apiEvents: ApiEvent[] = [];
@@ -18,7 +21,9 @@ class EventsDataManager {
   private appState: AppStateStatus = AppState.currentState;
   private lastFetchTime: number = 0;
   private notificationsEnabled: boolean = false;
-  private regionContext: any = null; // Store region context for date parsing
+  private region: RegionType = "europe";
+  private endedEventsTimer: ReturnType<typeof setInterval> | null = null;
+  private scheduling: Promise<void> = Promise.resolve();
 
   /**
    * Initialize the data manager - fetch all data and start refresh interval
@@ -128,23 +133,12 @@ class EventsDataManager {
     active: ApiEvent[];
     expired: ApiEvent[];
   } {
-    const now = new Date();
+    const now = Date.now();
     const active: ApiEvent[] = [];
     const expired: ApiEvent[] = [];
 
     events.forEach((event) => {
-      let expiryDate: Date;
-
-      if (this.regionContext && this.regionContext.getResetTimeForDate) {
-        // Use region-aware reset time (4 AM in user's region)
-        expiryDate = this.regionContext.getResetTimeForDate(event.expiry_date);
-      } else {
-        // Fallback: parse as local date at 4 AM
-        const [year, month, day] = event.expiry_date.split("-").map(Number);
-        expiryDate = new Date(year, month - 1, day, 4, 0, 0, 0);
-      }
-
-      if (expiryDate.getTime() > now.getTime()) {
+      if (eventTime(event.expiry_date, this.region) > now) {
         active.push(event);
       } else {
         expired.push(event);
@@ -155,9 +149,35 @@ class EventsDataManager {
   }
 
   /**
-   * Schedule notifications for all events (API + permanent)
+   * Remove events that ended and move recurring events to their next period.
+   * Runs every minute, so the lists and reminders stay right while the app is open.
    */
-  private async scheduleAllNotifications() {
+  async updateEndedEvents() {
+    const recurringMoved = permanentEventsManager.refreshExpiredEvents();
+    const { active, expired } = this.separateEventsByExpiry(this.apiEvents);
+    if (!recurringMoved && expired.length === 0) return;
+
+    this.permanentEvents = permanentEventsManager.getSortedByExpiration();
+    this.apiEvents = active;
+    this.expiredApiEvents = [...this.expiredApiEvents, ...expired];
+    this.extractGames();
+    this.notifyListeners();
+
+    if (this.notificationsEnabled) {
+      await this.scheduleAllNotifications();
+    }
+  }
+
+  /**
+   * Schedule notifications for all events (API + permanent).
+   * One run at a time: two at once could leave reminders from the older one behind.
+   */
+  private scheduleAllNotifications(): Promise<void> {
+    this.scheduling = this.scheduling.then(() => this.runScheduling());
+    return this.scheduling;
+  }
+
+  private async runScheduling() {
     try {
       logger.info(
         "EventsDataManager",
@@ -181,7 +201,7 @@ class EventsDataManager {
       // from events that are now 'upcoming' or filtered out by user game settings
       await NotificationService.cancelAllEventNotifications();
 
-      await NotificationService.scheduleNotificationsForEvents(allEvents);
+      await NotificationService.scheduleNotificationsForEvents(allEvents, this.region);
 
       logger.success(
         "EventsDataManager",
@@ -232,15 +252,14 @@ class EventsDataManager {
   /**
    * Sync permanent events with region context and refresh
    */
-  async syncWithRegion(regionContext: any) {
+  async syncWithRegion(regionContext: { region: RegionType }) {
     logger.info(
       "EventsDataManager",
       `Syncing with region: ${regionContext.region}`,
     );
 
     try {
-      // Store region context for date parsing
-      this.regionContext = regionContext;
+      this.region = regionContext.region;
 
       // Sync permanent events manager with new region
       permanentEventsManager.syncWithRegionContext(regionContext);
@@ -318,6 +337,7 @@ class EventsDataManager {
         nextAppState === "active"
       ) {
         logger.info("EventsDataManager", "App has come to the foreground!");
+        this.updateEndedEvents();
         
         // Check if we need to refresh (data is older than 30 minutes)
         const THIRTY_MINUTES = 30 * 60 * 1000;
@@ -328,6 +348,7 @@ class EventsDataManager {
       }
       this.appState = nextAppState;
     });
+    this.endedEventsTimer = setInterval(() => this.updateEndedEvents(), ENDED_EVENTS_CHECK_MS);
 
     logger.info("EventsDataManager", "Started AppState listener for background refresh");
   }
@@ -336,6 +357,10 @@ class EventsDataManager {
    * Clean up the app state listener (useful for cleanup)
    */
   stopRefreshInterval() {
+    if (this.endedEventsTimer) {
+      clearInterval(this.endedEventsTimer);
+      this.endedEventsTimer = null;
+    }
     if (this.appStateSubscription) {
       this.appStateSubscription.remove();
       this.appStateSubscription = null;
@@ -423,7 +448,7 @@ class EventsDataManager {
   async forceRefresh() {
     logger.info("EventsDataManager", "Force refresh triggered");
     await this.refreshApiEvents();
-    // Permanent events don't need refresh as they're static
+    // Recurring events are kept up to date by updateEndedEvents
   }
 }
 

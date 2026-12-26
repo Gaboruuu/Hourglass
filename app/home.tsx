@@ -11,6 +11,8 @@ import {
 import { useTheme } from "@/context/ThemeContext";
 import { useEvents } from "@/context/EventsContext";
 import { useUser } from "@/context/UserContext";
+import { useRegionContext } from "@/context/RegionContext";
+import { ApiEvent } from "@/data/EventInteface";
 import { useNavigation } from "@react-navigation/native";
 import { getCurrentVersion, getVersionLabel } from "@/data/changelog";
 
@@ -20,6 +22,7 @@ export default function HomeScreen() {
   const { colors } = useTheme();
   const { apiEvents, permanentEvents, isLoading } = useEvents();
   const { user } = useUser();
+  const { getResetTimeForDate } = useRegionContext();
   const navigation = useNavigation();
 
   // Placeholder data for codes - will be replaced with real data later
@@ -43,14 +46,12 @@ export default function HomeScreen() {
   };
 
   // Calculate stats
-  const getCurrentEventsCount = () => {
-    return apiEvents.filter((event) => {
-      const now = new Date();
-      const start = new Date(event.start_date);
-      const end = new Date(event.expiry_date);
-      return now >= start && now <= end;
-    }).length;
+  const isRunning = (event: ApiEvent) => {
+    const now = new Date();
+    return getResetTimeForDate(event.start_date) <= now && now < getResetTimeForDate(event.expiry_date);
   };
+
+  const getCurrentEventsCount = () => apiEvents.filter(isRunning).length;
 
   const getUpcomingTodayCount = () => {
     const today = new Date();
@@ -59,26 +60,17 @@ export default function HomeScreen() {
     tomorrow.setDate(tomorrow.getDate() + 1);
 
     return apiEvents.filter((event) => {
-      const start = new Date(event.start_date);
+      const start = getResetTimeForDate(event.start_date);
       return start >= today && start < tomorrow;
     }).length;
   };
 
-  const getFeaturedEvents = () => {
-    const now = new Date();
-    const currentEvents = apiEvents
-      .filter((event) => {
-        const start = new Date(event.start_date);
-        const end = new Date(event.expiry_date);
-        return now >= start && now <= end;
-      })
-      .sort(
-        (a, b) =>
-          new Date(a.expiry_date).getTime() - new Date(b.expiry_date).getTime(),
-      );
-
-    return currentEvents.slice(0, 3);
-  };
+  const getFeaturedEvents = () =>
+    apiEvents
+      .filter(isRunning)
+      // "YYYY-MM-DD" dates sort correctly as text
+      .sort((a, b) => a.expiry_date.localeCompare(b.expiry_date))
+      .slice(0, 3);
 
   const styles = StyleSheet.create({
     container: {

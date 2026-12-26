@@ -57,6 +57,9 @@ Where `category` is one of:
 - [improvement] The app is much smaller to download and install
 - [fix] Recurring events such as Spiral Abyss, Imaginarium Theater and Shiyu Defense show the correct reset date
 - [fix] Events no longer end one day early on phones in the Americas
+- [fix] Reminders arrive at the right time for your region, never after an event has ended
+- [fix] The Home screen shows events until they really end
+- [fix] Events that end and recurring events that reset are updated while the app is open
 
 ---
 

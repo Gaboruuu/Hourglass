@@ -16,15 +16,9 @@ export default function EventsScreen() {
   const { apiEvents, isLoading } = useEvents();
 
   useEffect(() => {
-    if (apiEvents.length > 0) {
-      calculateAndSetTimes();
-    }
-
-    const interval = setInterval(() => {
-      if (apiEvents.length > 0) {
-        calculateAndSetTimes();
-      }
-    }, 60000);
+    // Also with no events, so the last one disappears when it ends
+    calculateAndSetTimes();
+    const interval = setInterval(calculateAndSetTimes, 60000);
 
     return () => clearInterval(interval);
   }, [apiEvents, regionContext.region]);
