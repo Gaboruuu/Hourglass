@@ -3,7 +3,7 @@ const dotenv = require("dotenv");
 dotenv.config({ quiet: true });
 
 // One environment (production). Override with BACKEND_URL, e.g. http://localhost:8080/api
-const BACKEND_URL = process.env.BACKEND_URL || "https://hourglass-h6zo.onrender.com/api";
+const BACKEND_URL = process.env.BACKEND_URL || "https://api.hourglass.gaborgabriel.com/api";
 
 /**
  * The sync API key (GitHub secret SYNC_API_KEY in CI, EventsSync/.env locally).
