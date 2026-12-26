@@ -3,7 +3,6 @@ import React, { createContext, ReactNode, useEffect, useState } from "react";
 import { useRegionContext } from "./RegionContext";
 import EventsDataManager from "@/data/EventsDataManager";
 import { logger } from "@/utils/logger";
-import { is } from "cheerio/dist/commonjs/api/traversing";
 import { FilterManager } from "@/data/FilterManager";
 
 interface EventsContextType {
