@@ -13,6 +13,7 @@ getJwtExpiration();
 // Throws if DB_CA_PATH is set but the CA certificate can't be read
 const db = require("./config/db.config");
 const { createApp } = require("./app");
+const publicLists = require("./services/publicLists");
 
 const app = createApp();
 
@@ -29,5 +30,11 @@ app.listen(PORT, async () => {
 
   // Test database connection
   const connected = await db.testConnection();
-  if (connected) console.log("Database connection verified.");
+  if (!connected) return;
+  console.log("Database connection verified.");
+  try {
+    await publicLists.warmUp();
+  } catch (error) {
+    console.error(`[cache] loading the lists at startup failed, the first request will retry: ${error.message}`);
+  }
 });

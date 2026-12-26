@@ -3,6 +3,8 @@ const Games = require("../models/games.model");
 const { authorize } = require("../middleware/authorize");
 const { validate } = require("../middleware/validate");
 const { asyncHandler, HttpError } = require("../middleware/errorHandler");
+const { allowCaching } = require("../middleware/publicCache");
+const publicLists = require("../services/publicLists");
 const { createGameSchema } = require("../schemas/game.schema");
 
 const router = express.Router();
@@ -11,8 +13,8 @@ const router = express.Router();
 router.get(
   "/",
   asyncHandler(async (req, res) => {
-    const games = await Games.findAll();
-    res.status(200).json(games);
+    const games = await publicLists.games.get();
+    allowCaching(res).status(200).json(games);
   }),
 );
 
@@ -22,7 +24,7 @@ router.get(
   asyncHandler(async (req, res) => {
     const game = await Games.findById(req.params.id);
     if (!game) throw new HttpError(404, "Game not found");
-    res.status(200).json(game);
+    allowCaching(res).status(200).json(game);
   }),
 );
 
@@ -37,6 +39,7 @@ router.post(
       throw new HttpError(409, "This game already exists");
     }
     const gameId = await Games.create(game_name);
+    publicLists.clearAll(); // events carry the game name too
     res.status(201).json({ message: "Game created", game_id: gameId });
   }),
 );

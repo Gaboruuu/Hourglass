@@ -7,6 +7,7 @@ const createAuthRouter = require("./routes/auth.routes");
 const eventRoutes = require("./routes/event.routes");
 const gamesRoutes = require("./routes/games.routes");
 const { createRateLimiters } = require("./middleware/rateLimits");
+const publicLists = require("./services/publicLists");
 const { notFoundHandler, errorHandler } = require("./middleware/errorHandler");
 
 dotenv.config();
@@ -42,6 +43,7 @@ function getTrustProxyHops() {
 function createApp() {
   const app = express();
   const limiters = createRateLimiters();
+  publicLists.clearAll(); // the lists are shared by the whole process: a new app (each test) starts empty
 
   app.set("trust proxy", getTrustProxyHops());
 

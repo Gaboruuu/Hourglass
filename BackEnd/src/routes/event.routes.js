@@ -4,6 +4,8 @@ const Games = require("../models/games.model");
 const { authorize } = require("../middleware/authorize");
 const { validate } = require("../middleware/validate");
 const { asyncHandler, HttpError } = require("../middleware/errorHandler");
+const { allowCaching } = require("../middleware/publicCache");
+const publicLists = require("../services/publicLists");
 const {
   createEventSchema,
   updateEventSchema,
@@ -18,11 +20,12 @@ const router = express.Router();
 // The overlapping GET routes below (/:gameId shadows /:event_type, etc.) are a known bug,
 // fixed together with the Phase 1 API changes.
 
+// All events, or with ?active=true only those that haven't ended
 router.get(
   "/",
   asyncHandler(async (req, res) => {
-    const events = await Events.findAll();
-    res.status(200).json(events);
+    const events = await publicLists.events.get();
+    allowCaching(res).status(200).json(req.query.active === "true" ? publicLists.onlyActive(events) : events);
   }),
 );
 
@@ -33,16 +36,19 @@ router.get(
     const game = await Games.findById(gameId);
     if (!game) throw new HttpError(404, "Game not found");
     const events = await Events.findAllByGameId(gameId);
-    res.status(200).json(events);
+    allowCaching(res).status(200).json(events);
   }),
 );
 
 router.get(
   "/id/:eventId",
   asyncHandler(async (req, res) => {
-    const event = await Events.findById(req.params.eventId);
+    const { eventId } = req.params;
+    const cached = (await publicLists.events.get()).find((event) => String(event.event_id) === eventId);
+    // Not in the list: it may have been added directly in the database since the last refresh
+    const event = cached || (await Events.findById(eventId));
     if (!event) throw new HttpError(404, "Event not found");
-    res.status(200).json(event);
+    allowCaching(res).status(200).json(event);
   }),
 );
 
@@ -108,6 +114,7 @@ router.post(
     if (!game) throw new HttpError(404, "Game not found");
 
     const newEventId = await Events.postEvent(event);
+    publicLists.events.clear();
     res.status(201).json({ message: "Event created", eventId: newEventId });
   }),
 );
@@ -136,6 +143,7 @@ router.put(
     }
 
     await Events.updateEvent(eventId, changes);
+    publicLists.events.clear();
     res.status(200).json({ message: "Event updated successfully" });
   }),
 );
@@ -148,6 +156,7 @@ router.delete(
   asyncHandler(async (req, res) => {
     const deleted = await Events.deleteEvent(req.params.eventId);
     if (!deleted) throw new HttpError(404, "Event not found");
+    publicLists.events.clear();
     res.status(200).json({ message: "Event deleted successfully" });
   }),
 );

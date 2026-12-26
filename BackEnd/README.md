@@ -29,7 +29,9 @@ BackEnd/
 │   │   ├── authorize.js        # Role-based route guard (sync / admin / user / public)
 │   │   ├── validate.js         # zod request validation
 │   │   ├── rateLimits.js       # Global + login rate limits
+│   │   ├── publicCache.js      # Cache-Control for public reads
 │   │   └── errorHandler.js     # HttpError, async wrapper, 404 + 500 handlers
+│   ├── services/               # In-memory events and games lists
 │   ├── schemas/                # zod schemas (events, games, login)
 │   ├── models/                 # SQL per table (users, events, games)
 │   └── routes/                 # auth, events, games
@@ -70,6 +72,9 @@ There is no registration endpoint. Accounts are created with `npm run create-use
 **GET `/api/events`** · **GET `/api/events/:gameId`** · **GET `/api/events/id/:eventId`**
 
 - Events joined with their game name, dates as `YYYY-MM-DD`
+- `GET /api/events?active=true` returns only events that haven't ended (kept one extra day after `expiry_date`, so no server region loses one early)
+- Successful public reads send `Cache-Control: public, max-age=60`
+- The events and games lists are kept in memory. A write through the API clears them; changes made directly in the database show up within a request or two after 5 minutes
 
 **POST `/api/events/batch-check`**
 
