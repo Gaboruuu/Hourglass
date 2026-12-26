@@ -37,14 +37,14 @@ Where `category` is one of:
    - `minor` (x.X.0) — New features, no breaking changes
    - `major` (X.0.0) — Breaking changes or major milestones
    - Let the developer override if they prefer a different bump
-3. **Create a new entry** at the top of the `CHANGELOG` array in `Hourglass/data/changelog.ts`:
+3. **Create a new entry** at the top of the `CHANGELOG` array in `data/changelog.ts`:
    - Set `version` to the new version string
    - Set `date` to today's date (YYYY-MM-DD)
    - Set `title` to a short descriptive release name
    - Set `summary` to a brief one-liner for the update popup (keep it friendly and concise)
    - Set `type` to the release type (`major`, `minor`, or `patch`)
    - Move all unreleased items into the `changes` array
-4. **Update version** in both `Hourglass/app.json` (`expo.version`) and `Hourglass/package.json` (`version`)
+4. **Update version** in both `app.json` (`expo.version`) and `package.json` (`version`)
 5. **Clear** the Unreleased Changes section below (keep the heading, remove the entries)
 
 ---
