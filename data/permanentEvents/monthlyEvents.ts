@@ -7,7 +7,7 @@ export const monthlyEvents = [
     event_type: "permanent",
     daily_login: false,
     description: "Permanent end game content that resets every month",
-    background: "spiral_abyss.png",
+    background: "spiral_abyss.webp",
     reset_type: "monthly",
     reset_day: 16, // 16th of each month
   },
@@ -16,7 +16,7 @@ export const monthlyEvents = [
     event_name: "Imaginarium Theater",
     game_name: "Genshin Impact",
     event_type: "permanent",
-    background: "imaginarium_theater.png",
+    background: "imaginarium_theater.webp",
     daily_login: false,
     reset_type: "monthly",
     reset_day: 1, // 1st of each month

@@ -4,7 +4,7 @@ import images from "../../assets/ImageManager";
 
 const getBackgroundImage = (imageName) => {
   // Check if the image exists in the mapping, otherwise fall back to placeholder
-  return images[imageName] || images["placeholder.png"];
+  return images[imageName] || images["placeholder.webp"];
 };
 
 const PermanentEventCard = ({ event }) => {

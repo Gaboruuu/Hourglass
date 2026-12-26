@@ -7,7 +7,7 @@ export const weeklyEvents = [
     event_type: "permanent",
     daily_login: false,
     description: "Permanent end game content that resets every week",
-    background: "elysia_realm.png",
+    background: "elysia_realm.webp",
     reset_type: "weekly",
     reset_day: 1, // Monday = 1, Sunday = 0
   },

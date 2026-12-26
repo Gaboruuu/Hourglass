@@ -4,7 +4,7 @@ export const complexEvents = [
     game_id: "superstring_dimension",
     event_name: "Superstring Dimension",
     game_name: "Honkai Impact 3rd",
-    background: "superstring_dimension.png",
+    background: "superstring_dimension.webp",
     // JavaScript weekday mapping: Sunday=0, Monday=1, Tuesday=2, ... Saturday=6
     start_days: [1, 5], // Starts on Mondays and Fridays
     start_time: "15:00",

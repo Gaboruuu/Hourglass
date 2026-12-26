@@ -33,19 +33,19 @@ const ApiEventCard: React.FC<ApiEventCardProps> = ({ event }) => {
     const gameTitle = event.game_name;
 
     const imageMap: Record<string, string> = {
-      "Genshin Impact": `gi_${importance}_${rndnr}.png`,
-      "Honkai Impact 3rd": `hi3_${importance}_${rndnr}.png`,
-      "Zenless Zone Zero": `zzz_${importance}_${rndnr}.png`,
-      "Wuthering Waves": `wuwa_${importance}_${rndnr}.png`,
-      "Honkai: Star Rail": `hsr_${importance}_${rndnr}.png`,
-      "Punishing: Gray Raven": `pgr_${importance}_${rndnr}.png`,
+      "Genshin Impact": `gi_${importance}_${rndnr}.webp`,
+      "Honkai Impact 3rd": `hi3_${importance}_${rndnr}.webp`,
+      "Zenless Zone Zero": `zzz_${importance}_${rndnr}.webp`,
+      "Wuthering Waves": `wuwa_${importance}_${rndnr}.webp`,
+      "Honkai: Star Rail": `hsr_${importance}_${rndnr}.webp`,
+      "Punishing: Gray Raven": `pgr_${importance}_${rndnr}.webp`,
     };
 
     const imageKey = gameTitle ? imageMap[gameTitle] : undefined;
 
     return (
       (imageKey && images[imageKey as keyof typeof images]) ||
-      images["placeholder.png"]
+      images["placeholder.webp"]
     );
   };
 
